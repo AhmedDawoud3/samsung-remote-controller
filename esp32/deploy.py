@@ -20,7 +20,19 @@ def mpremote(port, *args, tries=3):
     raise SystemExit('mpremote failed: ' + ' '.join(args[:2]))
 
 
+def stop_app(port):
+    """Ctrl-C the running app without resetting the board (DTR/RTS low), so mpremote gets the REPL."""
+    import serial  # installed with mpremote
+    link = serial.Serial()
+    link.port, link.baudrate, link.dtr, link.rts = port, 115200, False, False
+    link.open()
+    link.write(b'\x03\x03')
+    time.sleep(0.5)
+    link.close()
+
+
 def main(port):
+    stop_app(port)
     py = [str(HERE / f) for f in ('keys.py', 'config.py', 'net.py', 'wsclient.py', 'samsung.py', 'web.py', 'wifi_form.py', 'wifi.py')]
     mpremote(port, 'exec', MAKE_WWW)
     mpremote(port, 'fs', 'cp', *py, ':')
