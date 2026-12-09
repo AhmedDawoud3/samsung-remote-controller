@@ -14,6 +14,17 @@ function reply(res, status, body) {
   res.end(JSON.stringify(body));
 }
 
+const MAX_TEXT = 200;
+
+async function readJson(req) {
+  let raw = '';
+  for await (const chunk of req) {
+    raw += chunk;
+    if (raw.length > 2000) throw new Error('body too large');
+  }
+  return JSON.parse(raw || '{}');
+}
+
 async function run(res, action) {
   try {
     await action();
@@ -23,7 +34,7 @@ async function run(res, action) {
   }
 }
 
-/** Request handler. `tv.sendKey` and `quit` are injected so tests need no network. */
+/** Request handler. `tv.sendKey`, `tv.sendText` and `quit` are injected so tests need no network. */
 export function createApp({ tv, quit }) {
   return async (req, res) => {
     const { pathname } = new URL(req.url, 'http://x');
@@ -36,6 +47,13 @@ export function createApp({ tv, quit }) {
     if (pathname === '/api/quit') {
       reply(res, 200, { ok: true });
       return setTimeout(quit, 100);
+    }
+    if (pathname === '/api/text') {
+      const { text } = await readJson(req).catch(() => ({}));
+      if (typeof text !== 'string' || !text || text.length > MAX_TEXT) {
+        return reply(res, 400, { ok: false, error: `text must be 1-${MAX_TEXT} characters` });
+      }
+      return run(res, () => tv.sendText(text));
     }
     const key = /^\/api\/key\/(\w+)$/.exec(pathname)?.[1];
     if (key && KEYS.has(key)) return run(res, () => tv.sendKey(key));

@@ -12,7 +12,8 @@ Phone-browser remote for a Samsung Tizen TV (tested: 2016 K-series). Node server
 - `locate.js` TV discovery: cached IP, SSDP (`ssdp.js`), then /24 scan.
 - `tray.js` + `tray.ps1` Windows tray via PowerShell NotifyIcon (no dep).
 - `keys.js` whitelist of allowed `KEY_*` names. Never forward arbitrary input to the TV.
-- `public/index.html` phone UI; hold-to-repeat guards every timer with a per-press `active` flag.
+- `public/index.html` phone UI; inline Lucide icon sprite (see THIRD_PARTY.md); hold-to-repeat guards every timer with a per-press `active` flag. Selection and callout are blocked with `-webkit-` prefixed CSS (iOS ignores the unprefixed property), except in the text box.
+- `/api/text` forwards typed text (max 200 chars) as base64 `SendInputString`.
 - State (TV ip, token) in `data/state.json`, gitignored. Optional `.env` (see `.env.example`).
 
 ## Rules

@@ -1,53 +1,86 @@
+<div align="center">
+
 # Samsung Remote Controller
 
-Use your phone as a remote for a Samsung smart TV. A tiny Node server runs on any always-on PC on your home network, serves a remote-control web page, and relays button presses to the TV over its LAN WebSocket API. No cloud, no account, no phone app to install.
+**Use your phone as a remote for a Samsung smart TV.**
+A tiny Node server on any PC in your home serves the remote and relays button presses to the TV. No cloud, no account, no app store.
+
+[![CI](https://github.com/AhmedDawoud3/samsung-remote-controller/actions/workflows/ci.yml/badge.svg)](https://github.com/AhmedDawoud3/samsung-remote-controller/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+![Node](https://img.shields.io/badge/node-%E2%89%A520.12-339933)
+
+<img src="docs/screenshot.png" alt="The remote on a phone" width="260"> &nbsp; <img src="docs/screenshot-typing.png" alt="Typing into the TV" width="260">
+
+</div>
 
 Built for the day the physical remote dies.
 
 ## Features
-- Classic remote: power, volume, mute, channels, d-pad, OK, back, home, menu, source, number pad, media keys.
+- Full remote: power, volume, mute, channels, d-pad, OK, back, home, menu, source, number pad, media keys.
 - Hold to repeat on volume, channel and arrows.
-- Finds the TV by itself (remembered IP, then SSDP, then a /24 scan).
-- Add it to your phone's home screen and it opens full-screen like an app.
-- Windows: tray icon with Quit, and a script to start it at login. Stop it from the phone too.
-- One runtime dependency (`ws`).
+- **Type on your phone's keyboard** into TV search boxes (experimental, see below).
+- Finds the TV by itself: remembered IP, then SSDP, then a subnet scan.
+- Add it to the home screen and it opens full-screen like an app.
+- Windows extras: tray icon with Quit, and a script that starts it at login. You can also stop it from the phone.
+- One runtime dependency ([`ws`](https://github.com/websockets/ws)).
+
+## How it works
+```
+phone browser  --HTTP-->  Node server (your PC)  --wss :8002-->  Samsung TV
+   (this page)             serves page, relays keys             (Tizen remote API)
+```
 
 ## Requirements
-- Node.js 20.12 or newer, on a PC on the same network as the TV and phone.
-- A Samsung Tizen TV with network control enabled. Tested on a 2016 K-series model only. Other Tizen models should work. Newer ones may need token pairing, which is handled but untested.
+- Node.js 20.12 or newer on a PC that shares a network with the TV and your phone.
+- A Samsung Tizen TV (2016 or newer) with network remote control allowed.
+- Tested on one 2016 K-series TV only. Newer models need token pairing; that is handled but untested.
 
-## Run
+## Quick start
 ```
+git clone https://github.com/AhmedDawoud3/samsung-remote-controller.git
+cd samsung-remote-controller
 npm ci
-npm start   # or: just run
+npm start        # or: just run
 ```
-Open the printed URL (for example `http://192.168.1.20:8080`) on your phone. The first key press may show an **Allow** prompt on the TV. Accept it once.
+Open the printed URL (for example `http://192.168.1.20:8080`) on your phone. The first key press can show an **Allow** prompt on the TV. Accept it once.
 
-Set `PORT` in the environment or a `.env` file (see `.env.example`).
+Configuration is optional. Copy `.env.example` to `.env` to change `PORT`.
 
 ## Add to home screen
-- iOS Safari: Share, then Add to Home Screen. It opens full-screen.
-- Android Chrome: menu, then Add to Home screen. Over plain HTTP, Chrome adds a shortcut and may keep the browser bar. A full install needs HTTPS, which this project does not set up.
+- **iOS Safari:** Share, then Add to Home Screen. Opens full-screen.
+- **Android Chrome:** menu, then Add to Home screen. Over plain HTTP, Chrome adds a shortcut and may keep the browser bar. A true install needs HTTPS, which this project does not set up.
 
 ## Start at login (Windows)
 ```
 powershell -ExecutionPolicy Bypass -File scripts\install-startup.ps1
 ```
-It drops a hidden launcher in your Startup folder. Run it from an admin PowerShell to also open the firewall port (private networks). Otherwise allow `node.exe` when Windows asks, or add an inbound TCP rule for your port.
+This puts a hidden launcher in your Startup folder. Run it from an admin PowerShell to also open the firewall port on private networks. Otherwise allow `node.exe` when Windows asks, or add an inbound TCP rule for your port.
 
-Stop the server from the tray icon (Quit) or the **Stop remote server** button on the phone page.
+Stop the server from the tray icon (Quit) or the **Stop remote server** button on the page.
+
+On Linux or macOS, run `npm start` under systemd or launchd. The tray icon is Windows-only; everything else works.
+
+## Typing into the TV
+Tap **Type**, enter text, press send. It uses the TV's text-input message, so it only works while a text field is focused on the TV (a search box, for example). This is experimental: support differs between Samsung models.
 
 ## Security
-There is no login. Anyone on your network who opens the page can control the TV. Run it only on a network you trust and never expose the port to the internet.
+There is no login. Anyone on your network who opens the page can control the TV. Use it only on a network you trust and never expose the port to the internet.
 
-## Power on
-The Power key turns the TV on from standby when the TV keeps its network connection in standby. Wake-on-LAN was tried on the tested model and did not work, so it is not included.
+## Troubleshooting
+- **"TV not found (is it on?)"**: the TV is fully off or on another subnet. Turn it on and try again.
+- **Nothing happens on the first press**: look at the TV for the Allow prompt.
+- **Page won't open from the phone**: the PC firewall is blocking the port; see the Windows section above.
+- **The TV won't turn on from the phone**: the Power key only wakes TVs that keep their network on in standby. Wake-on-LAN was tried on the test TV and did not work, so it is not included.
 
 ## Develop
 ```
 just install
-just check   # syntax checks and tests
+just check       # lint (syntax) + tests
 ```
+Rules for contributors and coding agents are in [AGENTS.md](AGENTS.md).
+
+## Credits
+Icons by [Lucide](https://lucide.dev) (ISC), see [THIRD_PARTY.md](THIRD_PARTY.md).
 
 ## License
-MIT
+[MIT](LICENSE)

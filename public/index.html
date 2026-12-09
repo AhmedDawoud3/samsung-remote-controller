@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no, viewport-fit=cover">
-<meta name="theme-color" content="#111">
+<meta name="theme-color" content="#0e0f13">
 <title>TV Remote</title>
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
@@ -12,74 +12,136 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="apple-mobile-web-app-title" content="TV Remote">
 <style>
-  :root { --bg:#111; --key:#262626; --press:#3a3a3a; --accent:#1e6fff; --danger:#d33; }
+  :root { --bg:#0e0f13; --key:#1c1e26; --key-hi:#262a35; --press:#343949; --accent:#3b82f6; --danger:#ef4444; --muted:#8b90a0; }
   * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; touch-action:manipulation; }
-  body { margin:0; background:var(--bg); color:#eee; font:600 16px system-ui,sans-serif;
-         padding:12px max(12px,env(safe-area-inset-right)) 24px; max-width:420px; margin-inline:auto; user-select:none; }
-  .row { display:grid; gap:10px; margin-bottom:10px; grid-template-columns:repeat(3,1fr); }
-  button { height:56px; border:0; border-radius:14px; background:var(--key); color:inherit; font:inherit; }
-  button:active, button.on { background:var(--press); }
-  .power { background:var(--danger); } .ok { background:var(--accent); }
-  .dpad { grid-template-rows:repeat(3,64px); }
-  .dpad button { height:100%; }
-  .gap { visibility:hidden; }
+  html, body, button { -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; }
+  input { -webkit-user-select:text; user-select:text; }
+  html { background:var(--bg); }
+  body { margin:0; background:radial-gradient(120% 60% at 50% 0%, #1a1d29 0%, var(--bg) 60%) fixed; color:#eceef4;
+         font:600 15px -apple-system, system-ui, sans-serif; max-width:420px; margin-inline:auto;
+         padding:max(14px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) max(28px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left)); }
+  .row { display:grid; gap:10px; margin-bottom:12px; grid-template-columns:repeat(3,1fr); }
+  .row.two { grid-template-columns:1fr 1fr; }
+  button { height:56px; border:0; border-radius:16px; color:inherit; font:inherit; display:flex; flex-direction:column;
+           align-items:center; justify-content:center; gap:3px;
+           background:linear-gradient(180deg, var(--key-hi), var(--key)); box-shadow:inset 0 1px 0 #ffffff12, 0 2px 6px #0006;
+           transition:transform .06s, background .06s; }
+  button:active, button.on { background:var(--press); transform:scale(.96); }
+  button small { font-size:11px; font-weight:600; color:var(--muted); letter-spacing:.02em; }
+  .i { width:22px; height:22px; pointer-events:none; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
+  .power { background:linear-gradient(180deg,#f05b5b,var(--danger)); } .power:active { background:#b91c1c; }
   .rocker { display:grid; gap:10px; }
-  .rocker button { height:64px; }
-  #msg { min-height:24px; text-align:center; font-weight:500; color:#f90; margin:4px 0 10px; }
-  .quit { margin-top:18px; background:transparent; border:1px solid #444; color:#999; height:44px; width:100%; }
+  .rocker button { height:62px; }
+  .ring { position:relative; width:230px; height:230px; margin:6px auto 18px; border-radius:50%;
+          background:radial-gradient(circle, #14161d 0 34%, #1d202a 35% 100%); box-shadow:inset 0 2px 10px #000a, 0 0 0 1px #ffffff0d; }
+  .ring button { position:absolute; width:64px; height:64px; background:none; box-shadow:none; border-radius:50%; }
+  .ring button:active, .ring button.on { background:var(--press); }
+  .ring .up { top:6px; left:83px; } .ring .down { bottom:6px; left:83px; }
+  .ring .left { left:6px; top:83px; } .ring .right { right:6px; top:83px; }
+  .ring .ok { left:73px; top:73px; width:84px; height:84px; font-size:17px;
+              background:linear-gradient(180deg,#5b9bff,var(--accent)); box-shadow:0 3px 12px #3b82f666; }
+  .ring .ok:active, .ring .ok.on { background:#2563eb; }
+  #msg { min-height:22px; text-align:center; font-weight:500; font-size:13px; color:#fbbf24; margin:0 0 8px; }
+  #kb { display:none; gap:8px; margin-bottom:12px; }
+  #kb.open { display:flex; }
+  #kb input { flex:1; min-width:0; height:48px; border-radius:14px; border:1px solid #2c3040; background:#14161d; color:#eceef4;
+              padding:0 14px; font:500 16px system-ui; outline:none; }
+  #kb input:focus { border-color:var(--accent); }
+  #kb button { width:56px; height:48px; background:var(--accent); }
+  .quit { margin-top:18px; width:100%; height:44px; flex-direction:row; background:transparent; box-shadow:none; border:1px solid #2c3040; color:var(--muted); }
 </style>
 </head>
 <body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+<symbol id="i-arrow-left" viewBox="0 0 24 24"><path d="m12 19-7-7 7-7" /> <path d="M19 12H5" /></symbol>
+<symbol id="i-chevron-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6" /></symbol>
+<symbol id="i-chevron-left" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6" /></symbol>
+<symbol id="i-chevron-right" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6" /></symbol>
+<symbol id="i-chevron-up" viewBox="0 0 24 24"><path d="m18 15-6-6-6 6" /></symbol>
+<symbol id="i-chevrons-down" viewBox="0 0 24 24"><path d="m7 6 5 5 5-5" /> <path d="m7 13 5 5 5-5" /></symbol>
+<symbol id="i-chevrons-up" viewBox="0 0 24 24"><path d="m17 11-5-5-5 5" /> <path d="m17 18-5-5-5 5" /></symbol>
+<symbol id="i-fast-forward" viewBox="0 0 24 24"><path d="M12 6a2 2 0 0 1 3.414-1.414l6 6a2 2 0 0 1 0 2.828l-6 6A2 2 0 0 1 12 18z" /> <path d="M2 6a2 2 0 0 1 3.414-1.414l6 6a2 2 0 0 1 0 2.828l-6 6A2 2 0 0 1 2 18z" /></symbol>
+<symbol id="i-house" viewBox="0 0 24 24"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8" /> <path d="M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" /></symbol>
+<symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" /> <path d="M12 16v-4" /> <path d="M12 8h.01" /></symbol>
+<symbol id="i-keyboard" viewBox="0 0 24 24"><path d="M10 8h.01" /> <path d="M12 12h.01" /> <path d="M14 8h.01" /> <path d="M16 12h.01" /> <path d="M18 8h.01" /> <path d="M6 8h.01" /> <path d="M7 16h10" /> <path d="M8 12h.01" /> <rect width="20" height="16" x="2" y="4" rx="2" /></symbol>
+<symbol id="i-layout-grid" viewBox="0 0 24 24"><rect width="7" height="7" x="3" y="3" rx="1" /> <rect width="7" height="7" x="14" y="3" rx="1" /> <rect width="7" height="7" x="14" y="14" rx="1" /> <rect width="7" height="7" x="3" y="14" rx="1" /></symbol>
+<symbol id="i-log-in" viewBox="0 0 24 24"><path d="m10 17 5-5-5-5" /> <path d="M15 12H3" /> <path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4" /></symbol>
+<symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 5h16" /> <path d="M4 12h16" /> <path d="M4 19h16" /></symbol>
+<symbol id="i-pause" viewBox="0 0 24 24"><rect x="14" y="3" width="5" height="18" rx="1" /> <rect x="5" y="3" width="5" height="18" rx="1" /></symbol>
+<symbol id="i-play" viewBox="0 0 24 24"><path d="M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z" /></symbol>
+<symbol id="i-power" viewBox="0 0 24 24"><path d="M12 2v10" /> <path d="M18.4 6.6a9 9 0 1 1-12.77.04" /></symbol>
+<symbol id="i-rewind" viewBox="0 0 24 24"><path d="M12 6a2 2 0 0 0-3.414-1.414l-6 6a2 2 0 0 0 0 2.828l6 6A2 2 0 0 0 12 18z" /> <path d="M22 6a2 2 0 0 0-3.414-1.414l-6 6a2 2 0 0 0 0 2.828l6 6A2 2 0 0 0 22 18z" /></symbol>
+<symbol id="i-send" viewBox="0 0 24 24"><path d="M10.03 15.76a3 3 0 0 0-1.8-1.8l-5.71-2.08a1 1 0 0 1 .1-1.8l17-7a1 1 0 0 1 1.3 1.3l-7 17a1 1 0 0 1-1.86-.04z" /> <path d="M20.7 3.3 9.34 14.66" /></symbol>
+<symbol id="i-square" viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="3" rx="2" /></symbol>
+<symbol id="i-volume-1" viewBox="0 0 24 24"><path d="M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z" /> <path d="M16 9a5 5 0 0 1 0 6" /></symbol>
+<symbol id="i-volume-2" viewBox="0 0 24 24"><path d="M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z" /> <path d="M16 9a5 5 0 0 1 0 6" /> <path d="M19.364 18.364a9 9 0 0 0 0-12.728" /></symbol>
+<symbol id="i-volume-x" viewBox="0 0 24 24"><path d="M11 4.702a.7.7 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.7.7 0 0 0 11 19.298z" /> <path d="m16.5 14.5 5-5" /> <path d="m16.5 9.5 5 5" /></symbol>
+<symbol id="i-wrench" viewBox="0 0 24 24"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.106-3.105c.32-.322.863-.22.983.218a6 6 0 0 1-8.259 7.057l-7.91 7.91a1 1 0 0 1-2.999-3l7.91-7.91a6 6 0 0 1 7.057-8.259c.438.12.54.662.219.984z" /></symbol>
+<symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18" /> <path d="m6 6 12 12" /></symbol>
+</svg>
 <div id="msg"></div>
-<div class="row" style="grid-template-columns:1fr 1fr">
-  <button class="power" data-key="KEY_POWER">⏻</button>
-  <button data-key="KEY_SOURCE">Source</button>
+<div class="row">
+  <button class="power" data-key="KEY_POWER" aria-label="Power"><svg class="i"><use href="#i-power"/></svg></button>
+  <button data-key="KEY_SOURCE"><svg class="i"><use href="#i-log-in"/></svg><small>Source</small></button>
+  <button id="kbtoggle" aria-label="Keyboard"><svg class="i"><use href="#i-keyboard"/></svg><small>Type</small></button>
 </div>
-<div class="row" style="grid-template-columns:1fr 1fr 1fr">
+<form id="kb" autocomplete="off">
+  <input id="text" type="text" placeholder="Type into the TV&hellip;" enterkeyhint="send" autocapitalize="off" autocorrect="off" maxlength="200">
+  <button type="submit" aria-label="Send text"><svg class="i"><use href="#i-send"/></svg></button>
+</form>
+<div class="row">
   <div class="rocker">
-    <button data-key="KEY_VOLUP" data-repeat>Vol +</button>
-    <button data-key="KEY_VOLDOWN" data-repeat>Vol −</button>
+    <button data-key="KEY_VOLUP" data-repeat aria-label="Volume up"><svg class="i"><use href="#i-volume-2"/></svg><small>Vol +</small></button>
+    <button data-key="KEY_VOLDOWN" data-repeat aria-label="Volume down"><svg class="i"><use href="#i-volume-1"/></svg><small>Vol &minus;</small></button>
   </div>
   <div class="rocker">
-    <button data-key="KEY_MUTE">Mute</button>
-    <button data-key="KEY_HOME">Home</button>
+    <button data-key="KEY_MUTE" aria-label="Mute"><svg class="i"><use href="#i-volume-x"/></svg><small>Mute</small></button>
+    <button data-key="KEY_HOME" aria-label="Home"><svg class="i"><use href="#i-house"/></svg><small>Home</small></button>
   </div>
   <div class="rocker">
-    <button data-key="KEY_CHUP" data-repeat>Ch +</button>
-    <button data-key="KEY_CHDOWN" data-repeat>Ch −</button>
+    <button data-key="KEY_CHUP" data-repeat aria-label="Channel up"><svg class="i"><use href="#i-chevrons-up"/></svg><small>Ch +</small></button>
+    <button data-key="KEY_CHDOWN" data-repeat aria-label="Channel down"><svg class="i"><use href="#i-chevrons-down"/></svg><small>Ch &minus;</small></button>
   </div>
 </div>
-<div class="row dpad">
-  <button class="gap"></button><button data-key="KEY_UP" data-repeat>▲</button><button class="gap"></button>
-  <button data-key="KEY_LEFT" data-repeat>◀</button><button class="ok" data-key="KEY_ENTER">OK</button><button data-key="KEY_RIGHT" data-repeat>▶</button>
-  <button class="gap"></button><button data-key="KEY_DOWN" data-repeat>▼</button><button class="gap"></button>
+<div class="ring">
+  <button class="up" data-key="KEY_UP" data-repeat aria-label="Up"><svg class="i"><use href="#i-chevron-up"/></svg></button>
+  <button class="left" data-key="KEY_LEFT" data-repeat aria-label="Left"><svg class="i"><use href="#i-chevron-left"/></svg></button>
+  <button class="ok" data-key="KEY_ENTER">OK</button>
+  <button class="right" data-key="KEY_RIGHT" data-repeat aria-label="Right"><svg class="i"><use href="#i-chevron-right"/></svg></button>
+  <button class="down" data-key="KEY_DOWN" data-repeat aria-label="Down"><svg class="i"><use href="#i-chevron-down"/></svg></button>
 </div>
 <div class="row">
-  <button data-key="KEY_RETURN">Back</button>
-  <button data-key="KEY_MENU">Menu</button>
-  <button data-key="KEY_EXIT">Exit</button>
+  <button data-key="KEY_RETURN"><svg class="i"><use href="#i-arrow-left"/></svg><small>Back</small></button>
+  <button data-key="KEY_MENU"><svg class="i"><use href="#i-menu"/></svg><small>Menu</small></button>
+  <button data-key="KEY_EXIT"><svg class="i"><use href="#i-x"/></svg><small>Exit</small></button>
 </div>
 <div class="row">
   <button data-key="KEY_1">1</button><button data-key="KEY_2">2</button><button data-key="KEY_3">3</button>
   <button data-key="KEY_4">4</button><button data-key="KEY_5">5</button><button data-key="KEY_6">6</button>
   <button data-key="KEY_7">7</button><button data-key="KEY_8">8</button><button data-key="KEY_9">9</button>
-  <button data-key="KEY_INFO">Info</button><button data-key="KEY_0">0</button><button data-key="KEY_GUIDE">Guide</button>
+  <button data-key="KEY_INFO"><svg class="i"><use href="#i-info"/></svg><small>Info</small></button>
+  <button data-key="KEY_0">0</button>
+  <button data-key="KEY_GUIDE"><svg class="i"><use href="#i-layout-grid"/></svg><small>Guide</small></button>
 </div>
 <div class="row">
-  <button data-key="KEY_REWIND">⏪</button><button data-key="KEY_PLAY">▶︎</button><button data-key="KEY_FF">⏩</button>
-  <button data-key="KEY_STOP">⏹</button><button data-key="KEY_PAUSE">⏸</button><button data-key="KEY_TOOLS">Tools</button>
+  <button data-key="KEY_REWIND" aria-label="Rewind"><svg class="i"><use href="#i-rewind"/></svg></button>
+  <button data-key="KEY_PLAY" aria-label="Play"><svg class="i"><use href="#i-play"/></svg></button>
+  <button data-key="KEY_FF" aria-label="Fast forward"><svg class="i"><use href="#i-fast-forward"/></svg></button>
+  <button data-key="KEY_STOP" aria-label="Stop"><svg class="i"><use href="#i-square"/></svg></button>
+  <button data-key="KEY_PAUSE" aria-label="Pause"><svg class="i"><use href="#i-pause"/></svg></button>
+  <button data-key="KEY_TOOLS"><svg class="i"><use href="#i-wrench"/></svg><small>Tools</small></button>
 </div>
 <button class="quit" id="quit">Stop remote server</button>
 <script>
   const msg = document.getElementById('msg');
   const REPEAT_DELAY_MS = 400, REPEAT_EVERY_MS = 120;
 
-  async function post(path) {
+  async function post(path, body) {
     try {
-      const res = await fetch(path, { method: 'POST' });
-      const body = await res.json();
-      msg.textContent = body.ok ? '' : body.error;
-      return body.ok;
+      const res = await fetch(path, { method: 'POST', body: body && JSON.stringify(body) });
+      const reply = await res.json();
+      msg.textContent = reply.ok ? '' : reply.error;
+      return reply.ok;
     } catch {
       msg.textContent = 'Cannot reach remote server';
       return false;
@@ -126,7 +188,19 @@
   });
   ['pointerup', 'pointercancel', 'blur'].forEach((t) => window.addEventListener(t, () => stopHold()));
   document.addEventListener('visibilitychange', () => stopHold());
+  // iOS selects text on long-press unless selection and the callout are blocked everywhere but the text box.
   document.addEventListener('contextmenu', (e) => e.preventDefault());
+  document.addEventListener('selectstart', (e) => { if (!e.target.closest?.('input')) e.preventDefault(); });
+
+  const kb = document.getElementById('kb'), box = document.getElementById('text');
+  document.getElementById('kbtoggle').onclick = () => {
+    kb.classList.toggle('open');
+    if (kb.classList.contains('open')) box.focus();
+  };
+  kb.onsubmit = async (e) => {
+    e.preventDefault();
+    if (box.value && await post('/api/text', { text: box.value })) box.value = '';
+  };
 
   document.getElementById('quit').onclick = async () => {
     if (confirm('Stop the remote server? Restart it from the PC.')) {

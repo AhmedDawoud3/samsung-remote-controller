@@ -35,6 +35,18 @@ function open(ip, token, onToken) {
   });
 }
 
+function textMessage(text) {
+  return JSON.stringify({
+    method: 'ms.remote.control',
+    params: {
+      Cmd: Buffer.from(text).toString('base64'),
+      DataOfCmd: 'base64',
+      Option: 'false',
+      TypeOfRemote: 'SendInputString',
+    },
+  });
+}
+
 /** Lazy, reconnecting key sender. `locate()` -> { ip } | null; `store` persists the TV ip and pairing token. */
 export function createTv({ locate, store }) {
   let ws = null;
@@ -55,6 +67,10 @@ export function createTv({ locate, store }) {
     async sendKey(key) {
       const socket = await connection();
       socket.send(keyMessage(key));
+    },
+    async sendText(text) {
+      const socket = await connection();
+      socket.send(textMessage(text));
     },
     isConnected: () => ws?.readyState === WebSocket.OPEN,
   };

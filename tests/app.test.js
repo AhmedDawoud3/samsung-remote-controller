@@ -6,7 +6,10 @@ import { createApp } from '../src/app.js';
 async function withApp(overrides, fn) {
   const sent = [];
   const deps = {
-    tv: { sendKey: async (k) => { sent.push(k); } },
+    tv: {
+      sendKey: async (k) => { sent.push(k); },
+      sendText: async (t) => { sent.push(`text:${t}`); },
+    },
     quit: () => sent.push('quit'),
     ...overrides,
   };
@@ -47,4 +50,20 @@ test('quit calls quit; page serves', () => withApp({}, async (base, sent) => {
   const icon = await fetch(`${base}/icon-192.png`);
   assert.equal(icon.headers.get('content-type'), 'image/png');
   assert.equal((await fetch(`${base}/../package.json`)).status, 404);
+}));
+
+const postJson = (url, body) => fetch(url, { method: 'POST', body: JSON.stringify(body) });
+
+test('text is forwarded to TV', () => withApp({}, async (base, sent) => {
+  const res = await postJson(`${base}/api/text`, { text: 'héllo wörld' });
+  assert.equal(res.status, 200);
+  assert.deepEqual(sent, ['text:héllo wörld']);
+}));
+
+test('bad text is rejected, not sent', () => withApp({}, async (base, sent) => {
+  for (const body of [{}, { text: '' }, { text: 5 }, { text: 'x'.repeat(201) }]) {
+    assert.equal((await postJson(`${base}/api/text`, body)).status, 400);
+  }
+  assert.equal((await post(`${base}/api/text`)).status, 400);
+  assert.deepEqual(sent, []);
 }));
