@@ -42,6 +42,10 @@ test('TV failure surfaces as 502 with message', () => withApp(
   },
 ));
 
+test('info says quit is supported', () => withApp({}, async (base) => {
+  assert.deepEqual(await (await fetch(`${base}/api/info`)).json(), { quit: true });
+}));
+
 test('quit calls quit; page serves', () => withApp({}, async (base, sent) => {
   await post(`${base}/api/quit`);
   await new Promise((r) => setTimeout(r, 200));

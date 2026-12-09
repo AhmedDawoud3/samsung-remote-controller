@@ -43,6 +43,7 @@ export function createApp({ tv, quit }) {
       res.writeHead(200, { 'content-type': asset[1] });
       return res.end(await readFile(new URL(`../public/${asset[0]}`, import.meta.url)));
     }
+    if (req.method === 'GET' && pathname === '/api/info') return reply(res, 200, { quit: true });
     if (req.method !== 'POST') return reply(res, 404, { ok: false, error: 'not found' });
     if (pathname === '/api/quit') {
       reply(res, 200, { ok: true });

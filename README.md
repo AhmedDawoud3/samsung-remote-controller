@@ -15,6 +15,10 @@ A tiny Node server on any PC in your home serves the remote and relays button pr
 
 Built for the day the physical remote dies.
 
+Two ways to run it:
+- **PC version** (Node): runs on any always-on PC. Windows gets a tray icon and start-at-login.
+- **ESP32 version** (MicroPython): a bare ESP32 board on a USB charger. No PC needed. See [ESP32 version](#esp32-version-no-pc).
+
 ## Features
 - Full remote: power, volume, mute, channels, d-pad, OK, back, home, menu, source, number pad, media keys.
 - Hold to repeat on volume, channel and arrows.
@@ -60,6 +64,24 @@ Stop the server from the tray icon (Quit) or the **Stop remote server** button o
 
 On Linux or macOS, run `npm start` under systemd or launchd. The tray icon is Windows-only; everything else works.
 
+## ESP32 version (no PC)
+A plain ESP32 dev board (classic ESP32, 4 MB flash) does the whole job on about 1 W. Tested on an ESP32-D0WD-V3 DevKit with MicroPython 1.29.
+
+**Flash it once** (from any PC with Python, board on USB; replace `COM5` with your port, e.g. `/dev/ttyUSB0`):
+```
+pip install esptool mpremote
+# download ESP32_GENERIC firmware from https://micropython.org/download/ESP32_GENERIC/
+python -m esptool --port COM5 erase-flash
+python -m esptool --port COM5 --baud 460800 write-flash 0x1000 ESP32_GENERIC-<version>.bin
+python esp32/deploy.py COM5      # or: just esp-flash COM5
+```
+**Set it up:** on your phone, join the Wi-Fi **TV-Remote-Setup**, pick your network and enter its password (2.4 GHz only). The board restarts and joins your network. Then open **http://tvremote.local** (iPhone, PC and Mac resolve `.local`; on Android use the board's IP from your router).
+
+- The TV is found automatically. If not, enter its IP in the setup page.
+- Hold the **BOOT** button while plugging in (3 s) to forget the Wi-Fi and get the setup network back.
+- Power it from any USB charger. The TV's own USB port works too, but many TVs cut USB power in standby, which kills the remote exactly when you want to turn the TV on.
+- A watchdog reboots it if it hangs or loses Wi-Fi for 5 minutes.
+
 ## Typing into the TV
 Tap **Type**, enter text, press send. It uses the TV's text-input message, so it only works while a text field is focused on the TV (a search box, for example). This is experimental: support differs between Samsung models.
 
@@ -75,7 +97,8 @@ There is no login. Anyone on your network who opens the page can control the TV.
 ## Develop
 ```
 just install
-just check       # lint (syntax) + tests
+just check       # lint + Node tests + ESP32 host tests
+just esp-flash COM5
 ```
 Rules for contributors and coding agents are in [AGENTS.md](AGENTS.md).
 

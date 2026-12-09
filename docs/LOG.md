@@ -12,3 +12,9 @@ Built server, phone UI, tray, startup installer. Proved: `just check` green; rea
 - Added `/api/text` (SendInputString) and a Type box. Unit-tested; not yet proven on the real TV (needs a focused text field).
 - iOS selected text on long-press: Safari needs `-webkit-user-select` and `-webkit-touch-callout`; added both plus a `selectstart` block outside the input.
 - Replaced text glyphs with Lucide icons (inline sprite), round d-pad, screenshots, badges, troubleshooting.
+
+## ESP32 version
+- MicroPython firmware serving the same page and API; captive-portal Wi-Fi setup, mDNS `tvremote.local`, watchdog, BOOT-button reset.
+- Plain ws :8001 confirmed on the 2016 TV (no TLS needed); wss :8002 kept as fallback.
+- Bug: board stopped answering after a few requests. Cause: MicroPython `Stream.close()` frees nothing and cancelled `open_connection` leaks its socket; the subnet scan exhausted ~10 sockets. Fixed with `net.py`. Proof on the real board: 10 presses against a dead IP fail cleanly (3.5 s each) and the page still loads; scan finds the TV and 30 presses succeed after it.
+- Portal fixes from real use: typed SSID with suggestions (scan was empty after a failed join), show-password, failed-join notice.
