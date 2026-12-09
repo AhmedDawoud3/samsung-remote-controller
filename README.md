@@ -19,7 +19,7 @@ Built for the day the physical remote dies.
 ## Run
 ```
 npm ci
-npm start
+npm start   # or: just run
 ```
 Open the printed URL (for example `http://192.168.1.20:8080`) on your phone. The first key press may show an **Allow** prompt on the TV. Accept it once.
 

@@ -3,7 +3,7 @@
 Phone-browser remote for a Samsung Tizen TV (tested: 2016 K-series). Node server on an always-on PC serves one web page on the LAN and relays keys to the TV.
 
 ## Commands
-- `just install` / `just check` (syntax + tests, the gate) / `just start`
+- `just install` / `just check` (`lint` syntax checks + `test`, the gate) / `just run`
 - `scripts/install-startup.ps1` registers start-at-login on Windows.
 
 ## Architecture (src/)
