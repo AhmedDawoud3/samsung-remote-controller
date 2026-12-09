@@ -18,3 +18,8 @@ Built server, phone UI, tray, startup installer. Proved: `just check` green; rea
 - Plain ws :8001 confirmed on the 2016 TV (no TLS needed); wss :8002 kept as fallback.
 - Bug: board stopped answering after a few requests. Cause: MicroPython `Stream.close()` frees nothing and cancelled `open_connection` leaks its socket; the subnet scan exhausted ~10 sockets. Fixed with `net.py`. Proof on the real board: 10 presses against a dead IP fail cleanly (3.5 s each) and the page still loads; scan finds the TV and 30 presses succeed after it.
 - Portal fixes from real use: typed SSID with suggestions (scan was empty after a failed join), show-password, failed-join notice.
+
+## Status LED, debug panel, TV USB power
+- GPIO2 LED: slow blink Wi-Fi, fast blink setup, steady ready (off after 1 min idle), flicker per key, 3 blinks on TV error. `wifi.connect` became async so the LED blinks while joining.
+- `?` button on the page opens a live debug panel (`/api/debug`) on both hosts: phone round trip, server-to-TV time, link, health, last 20 events.
+- Powering from the TV's USB: the board loses power in standby, so `config.save` is now temp-file + rename. Proof on the board: rename over an existing file works on its LittleFS, no temp file left.

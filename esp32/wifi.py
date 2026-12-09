@@ -2,7 +2,6 @@
 import machine
 import network
 import socket
-import time
 
 import asyncio
 import config
@@ -27,7 +26,7 @@ TV IP (optional, leave empty to auto-find)<input name=tv_ip placeholder="192.168
 <button>Save and restart</button></form>"""
 
 
-def connect(cfg, timeout_s=20):
+async def connect(cfg, timeout_s=20):
     sta = network.WLAN(network.STA_IF)
     sta.active(True)
     network.hostname(HOSTNAME)
@@ -37,7 +36,7 @@ def connect(cfg, timeout_s=20):
     for _ in range(timeout_s * 10):
         if sta.isconnected():
             return True
-        time.sleep_ms(100)
+        await asyncio.sleep_ms(100)  # let the LED task blink meanwhile
     return False
 
 

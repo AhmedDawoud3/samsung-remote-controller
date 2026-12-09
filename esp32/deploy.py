@@ -33,10 +33,12 @@ def stop_app(port):
 
 def main(port):
     stop_app(port)
-    py = [str(HERE / f) for f in ('keys.py', 'config.py', 'net.py', 'wsclient.py', 'samsung.py', 'web.py', 'wifi_form.py', 'wifi.py')]
+    py = [str(HERE / f) for f in ('keys.py', 'config.py', 'led.py', 'net.py', 'wsclient.py', 'samsung.py', 'web.py', 'wifi_form.py', 'wifi.py')]
     mpremote(port, 'exec', MAKE_WWW)
     mpremote(port, 'fs', 'cp', *py, ':')
     mpremote(port, 'fs', 'cp', *[str(HERE.parent / 'public' / f) for f in PAGE_FILES], ':www/')
+    version = subprocess.run(['git', 'describe', '--always', '--dirty'], capture_output=True, text=True, cwd=HERE).stdout.strip()
+    mpremote(port, 'exec', "open('version.txt','w').write(%r)" % version)
     mpremote(port, 'fs', 'cp', str(HERE / 'main.py'), ':')  # last: main.py starts the app on reset
     mpremote(port, 'reset')
 

@@ -34,7 +34,7 @@ async function run(res, action) {
   }
 }
 
-/** Request handler. `tv.sendKey`, `tv.sendText` and `quit` are injected so tests need no network. */
+/** Request handler. `tv` (sendKey, sendText, debug) and `quit` are injected so tests need no network. */
 export function createApp({ tv, quit }) {
   return async (req, res) => {
     const { pathname } = new URL(req.url, 'http://x');
@@ -44,6 +44,7 @@ export function createApp({ tv, quit }) {
       return res.end(await readFile(new URL(`../public/${asset[0]}`, import.meta.url)));
     }
     if (req.method === 'GET' && pathname === '/api/info') return reply(res, 200, { quit: true });
+    if (req.method === 'GET' && pathname === '/api/debug') return reply(res, 200, tv.debug());
     if (req.method !== 'POST') return reply(res, 404, { ok: false, error: 'not found' });
     if (pathname === '/api/quit') {
       reply(res, 200, { ok: true });

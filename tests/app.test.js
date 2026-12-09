@@ -9,6 +9,7 @@ async function withApp(overrides, fn) {
     tv: {
       sendKey: async (k) => { sent.push(k); },
       sendText: async (t) => { sent.push(`text:${t}`); },
+      debug: () => ({ tv: { sent: 1 }, host: {}, log: [] }),
     },
     quit: () => sent.push('quit'),
     ...overrides,
@@ -44,6 +45,10 @@ test('TV failure surfaces as 502 with message', () => withApp(
 
 test('info says quit is supported', () => withApp({}, async (base) => {
   assert.deepEqual(await (await fetch(`${base}/api/info`)).json(), { quit: true });
+}));
+
+test('debug returns the TV stats', () => withApp({}, async (base) => {
+  assert.deepEqual(await (await fetch(`${base}/api/debug`)).json(), { tv: { sent: 1 }, host: {}, log: [] });
 }));
 
 test('quit calls quit; page serves', () => withApp({}, async (base, sent) => {

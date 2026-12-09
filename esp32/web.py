@@ -3,6 +3,7 @@ import json
 import os
 
 import asyncio
+import led
 import net
 from keys import KEYS
 
@@ -42,8 +43,10 @@ def _json(status, **fields):
 async def _run(action):
     try:
         await action()
+        led.key_sent()
         return _json(200, ok=True)
     except Exception as err:
+        led.error()
         return _json(502, ok=False, error=str(err))
 
 
@@ -54,6 +57,8 @@ async def dispatch(method, path, body, tv):
         return 200, ctype, None, name
     if method == 'GET' and path == '/api/info':
         return _json(200, quit=False)
+    if method == 'GET' and path == '/api/debug':
+        return 200, JSON, json.dumps(tv.debug()).encode(), None
     if method != 'POST':
         return _json(404, ok=False, error='not found')
     if path == '/api/text':

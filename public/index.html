@@ -15,7 +15,7 @@
   :root { --bg:#0e0f13; --key:#1c1e26; --key-hi:#262a35; --press:#343949; --accent:#3b82f6; --danger:#ef4444; --muted:#8b90a0; }
   * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; touch-action:manipulation; }
   html, body, button { -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; }
-  input { -webkit-user-select:text; user-select:text; }
+  input, #dbg { -webkit-user-select:text; user-select:text; }
   html { background:var(--bg); }
   body { margin:0; background:radial-gradient(120% 60% at 50% 0%, #1a1d29 0%, var(--bg) 60%) fixed; color:#eceef4;
          font:600 15px -apple-system, system-ui, sans-serif; max-width:420px; margin-inline:auto;
@@ -49,6 +49,8 @@
   #kb input:focus { border-color:var(--accent); }
   #kb button { width:56px; height:48px; background:var(--accent); }
   [hidden] { display:none !important; }
+  .help { margin:14px auto 0; width:36px; height:36px; border-radius:50%; font-size:15px; color:var(--muted); background:transparent; box-shadow:none; border:1px solid #2c3040; }
+  #dbg { margin:10px 0 0; padding:10px; border-radius:12px; background:#14161d; color:var(--muted); font:500 11px/1.5 ui-monospace, monospace; white-space:pre-wrap; overflow-wrap:anywhere; }
   .quit { margin-top:18px; width:100%; height:44px; flex-direction:row; background:transparent; box-shadow:none; border:1px solid #2c3040; color:var(--muted); }
 </style>
 </head>
@@ -133,14 +135,24 @@
   <button data-key="KEY_TOOLS"><svg class="i"><use href="#i-wrench"/></svg><small>Tools</small></button>
 </div>
 <button class="quit" id="quit">Stop remote server</button>
+<button class="help" id="help" aria-label="Debug info">?</button>
+<pre id="dbg" hidden></pre>
 <script>
   const msg = document.getElementById('msg');
   const REPEAT_DELAY_MS = 400, REPEAT_EVERY_MS = 120;
 
+  const trip = { n: 0, total: 0, last: null }; // phone -> server -> TV round trip, for the debug panel
+
   async function post(path, body) {
     try {
+      const start = performance.now();
       const res = await fetch(path, { method: 'POST', body: body && JSON.stringify(body) });
       const reply = await res.json();
+      if (reply.ok) {
+        trip.last = Math.round(performance.now() - start);
+        trip.n += 1;
+        trip.total += trip.last;
+      }
       msg.textContent = reply.ok ? '' : reply.error;
       return reply.ok;
     } catch {
@@ -191,7 +203,7 @@
   document.addEventListener('visibilitychange', () => stopHold());
   // iOS selects text on long-press unless selection and the callout are blocked everywhere but the text box.
   document.addEventListener('contextmenu', (e) => e.preventDefault());
-  document.addEventListener('selectstart', (e) => { if (!e.target.closest?.('input')) e.preventDefault(); });
+  document.addEventListener('selectstart', (e) => { if (!(e.target.closest ? e.target : e.target.parentElement)?.closest('input, #dbg')) e.preventDefault(); });
 
   const kb = document.getElementById('kb'), box = document.getElementById('text');
   document.getElementById('kbtoggle').onclick = () => {
@@ -207,6 +219,35 @@
   fetch('/api/info').then((r) => r.json()).then((info) => {
     document.getElementById('quit').hidden = !info.quit;
   }).catch(() => {});
+
+  // "?" toggles a debug panel that refreshes every 2 s only while open.
+  const dbg = document.getElementById('dbg');
+  let dbgTimer;
+  const ms = (v) => (v == null ? '-' : `${v} ms`);
+  async function refreshDebug() {
+    try {
+      const d = await (await fetch('/api/debug')).json();
+      const t = d.tv;
+      dbg.textContent = [
+        `Phone round trip  last ${ms(trip.last)}  avg ${ms(trip.n ? Math.round(trip.total / trip.n) : null)}  (${trip.n} ok)`,
+        `Server to TV      last ${ms(t.last_ms)}  avg ${ms(t.avg_ms)}  sent ${t.sent}  failed ${t.failed}`,
+        `TV ${t.ip ?? '?'}:${t.port ?? '-'}  ${t.connected ? 'connected' : 'not connected'}  connects ${t.connects}`,
+        `Last error: ${t.last_error ?? 'none'}`,
+        Object.entries(d.host).map(([k, v]) => `${k} ${v ?? '-'}`).join('  '),
+        '', ...d.log.map(([s, line]) => `${String(s).padStart(6)}s  ${line}`).reverse(),
+      ].join('\n');
+    } catch {
+      dbg.textContent = 'No debug info from server';
+    }
+  }
+  document.getElementById('help').onclick = () => {
+    dbg.hidden = !dbg.hidden;
+    clearInterval(dbgTimer);
+    if (!dbg.hidden) {
+      refreshDebug();
+      dbgTimer = setInterval(refreshDebug, 2000);
+    }
+  };
 
   document.getElementById('quit').onclick = async () => {
     if (confirm('Stop the remote server? Restart it from the PC.')) {

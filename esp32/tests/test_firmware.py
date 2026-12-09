@@ -37,6 +37,9 @@ class FakeTv:
     async def send_text(self, text):
         self.sent.append('text:' + text)
 
+    def debug(self):
+        return {'tv': {'sent': len(self.sent)}, 'host': {}, 'log': []}
+
 
 def call(method, path, body=b'', tv=None):
     return asyncio.run(web.dispatch(method, path, body, tv or FakeTv()))
@@ -102,6 +105,7 @@ class WebTest(unittest.TestCase):
         self.assertEqual((status, json.loads(body)['error']), (502, 'TV not found'))
         self.assertEqual(call('GET', '/')[3], 'index.html')
         self.assertEqual(json.loads(call('GET', '/api/info')[2]), {'quit': False})
+        self.assertEqual(json.loads(call('GET', '/api/debug')[2])['tv'], {'sent': 0})
 
 
 class FormTest(unittest.TestCase):

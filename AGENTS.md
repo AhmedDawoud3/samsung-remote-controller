@@ -14,6 +14,7 @@ Phone-browser remote for a Samsung Tizen TV (tested: 2016 K-series). Two hosts s
 - `tray.js` + `tray.ps1` Windows tray via PowerShell NotifyIcon (no dep).
 - `keys.js` whitelist of allowed `KEY_*` names. Never forward arbitrary input to the TV.
 - `public/index.html` phone UI; inline Lucide icon sprite (see THIRD_PARTY.md); hold-to-repeat guards every timer with a per-press `active` flag. Selection and callout are blocked with `-webkit-` prefixed CSS (iOS ignores the unprefixed property), except in the text box.
+- `GET /api/debug` returns `{tv, host, log}` (latency, link, health, last 20 events) for the page's `?` panel; same shape on both hosts.
 - `/api/text` forwards typed text (max 200 chars) as base64 `SendInputString`.
 - State (TV ip, token) in `data/state.json`, gitignored. Optional `.env` (see `.env.example`).
 
@@ -21,6 +22,8 @@ Phone-browser remote for a Samsung Tizen TV (tested: 2016 K-series). Two hosts s
 - Same routes as `app.js`; `GET /api/info` returns `quit:false` so the page hides the Stop button.
 - `samsung.py` plain ws :8001 first (no TLS), wss :8002 + token fallback; TV found by cached IP then /24 scan.
 - `net.py`: never use bare `asyncio.open_connection` with timeouts or `writer.close()` alone. On MicroPython, `Stream.close()` does not free the socket and a cancelled connect leaks it; the board has ~10 sockets. Use `net.open_connection` / `net.close`.
+- `led.py` drives the GPIO2 LED from one async task: `set_mode('wifi'|'setup'|'ready')`, `key_sent()`, `error()`.
+- `config.save` writes a temp file then renames (TV USB power can cut mid-write).
 - `keys.py` must equal `src/keys.js` (a test enforces it). Pure logic stays importable on CPython (no `machine`/`network` at module top) so `esp32/tests` runs in CI.
 - Wi-Fi credentials and TV IP live only in the board's `config.json`, written by the setup portal.
 

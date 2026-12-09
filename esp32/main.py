@@ -5,6 +5,7 @@ import time
 
 import asyncio
 import config
+import led
 import samsung
 import web
 import wifi
@@ -30,6 +31,7 @@ async def watchdog():
     down_since = None
     while True:
         wdt.feed()
+        led.set_mode('ready' if sta.isconnected() else 'wifi')
         if sta.isconnected():
             down_since = None
         elif down_since is None:
@@ -46,11 +48,14 @@ async def main():
         except OSError:
             pass
     cfg = config.load()
-    if not wifi.connect(cfg):
+    asyncio.create_task(led.run())
+    if not await wifi.connect(cfg):
+        led.set_mode('setup')
         await wifi.portal(cfg, failed=bool(cfg.get('ssid')))  # never returns: saving the form reboots the board
     my_ip = network.WLAN(network.STA_IF).ifconfig()[0]
     print('TV remote on http://%s.local  (http://%s)' % (wifi.HOSTNAME, my_ip))
     tv = samsung.Tv(cfg, my_ip)
+    led.set_mode('ready')
     await asyncio.start_server(web.server(tv), '0.0.0.0', 80)
     await watchdog()
 

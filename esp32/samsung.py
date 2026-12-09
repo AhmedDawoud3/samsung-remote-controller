@@ -13,6 +13,8 @@ READY_TIMEOUT = 20  # covers the on-screen Allow prompt
 CONNECT_TIMEOUT = 3
 RESCAN_EVERY = 300
 SCAN_BATCH = 8
+LOG_SIZE = 20
+BOOT = time.time()
 
 
 def _b64(text):
@@ -64,6 +66,37 @@ class Tv:
         self.my_ip = my_ip
         self.reader = self.writer = None
         self.last_scan = 0
+        self.port = None
+        self.events = []
+        self.stats = {'sent': 0, 'failed': 0, 'connects': 0, 'last_ms': None, 'total_ms': 0, 'last_error': None}
+
+    def log(self, *parts):
+        line = ' '.join(str(p) for p in parts)
+        print(line)
+        self.events = self.events[-(LOG_SIZE - 1):] + [[time.time() - BOOT, line]]
+
+    def debug(self):
+        import gc
+        import machine
+        import network
+        s = self.stats
+        causes = {getattr(machine, n, -1): n for n in ('PWRON_RESET', 'HARD_RESET', 'WDT_RESET', 'DEEPSLEEP_RESET', 'SOFT_RESET')}
+        try:
+            with open('version.txt') as f:
+                version = f.read().strip()
+        except OSError:
+            version = '?'
+        gc.collect()
+        sta = network.WLAN(network.STA_IF)
+        return {
+            'tv': {'ip': self.cfg.get('tv_ip') or self.cfg.get('ip'), 'port': self.port, 'connected': bool(self.writer),
+                   'connects': s['connects'], 'sent': s['sent'], 'failed': s['failed'], 'last_ms': s['last_ms'],
+                   'avg_ms': s['total_ms'] // s['sent'] if s['sent'] else None, 'last_error': s['last_error']},
+            'host': {'uptime_s': time.time() - BOOT, 'free_mem_kb': gc.mem_free() // 1024,
+                     'wifi_rssi_dbm': sta.status('rssi') if sta.isconnected() else None,
+                     'reset': causes.get(machine.reset_cause(), '?'), 'firmware': version},
+            'log': self.events,
+        }
 
     def _path(self):
         token = self.cfg.get('token')
@@ -77,6 +110,20 @@ class Tv:
         await self._send(text_message(text))
 
     async def _send(self, message):
+        start = time.ticks_ms()
+        try:
+            await self._send_once(message)
+        except Exception as err:
+            self.stats['failed'] += 1
+            self.stats['last_error'] = str(err)
+            self.log('TV: send failed:', err)
+            raise
+        ms = time.ticks_diff(time.ticks_ms(), start)
+        self.stats['sent'] += 1
+        self.stats['last_ms'] = ms
+        self.stats['total_ms'] += ms
+
+    async def _send_once(self, message):
         for _ in range(2):  # one retry: the TV drops idle sockets
             if not self.writer:
                 await self._open()
@@ -85,6 +132,7 @@ class Tv:
                 await self.writer.drain()
                 return
             except OSError:
+                self.log('TV: socket dead, reconnecting')
                 self._drop()
         raise OSError('TV connection lost')
 
@@ -99,13 +147,17 @@ class Tv:
             ip = await self._rescan()
         if not ip:
             raise OSError('TV not found (is it on?)')
-        print('TV: connecting to', ip)
         for port, tls in ((8001, False), (8002, True)):
+            self.log('TV: connecting to %s:%d' % (ip, port))
             try:
-                return await self._handshake(ip, port, tls)
+                await self._handshake(ip, port, tls)
+                self.port = port
+                self.stats['connects'] += 1
+                return
             except asyncio.TimeoutError:
                 break  # nothing listening at all: the TV is off
-            except (OSError, ValueError):
+            except (OSError, ValueError) as err:
+                self.log('TV: port %d failed: %s' % (port, err))
                 continue  # refused or wrong protocol: try the TLS port
         if not self.cfg.get('tv_ip') and time.time() - self.last_scan > RESCAN_EVERY:
             asyncio.create_task(self._rescan())  # IP may have changed
@@ -149,12 +201,13 @@ class Tv:
         except (OSError, ValueError):
             pass
         if self.writer is writer:
+            self.log('TV: closed the connection')
             self._drop()
 
     async def _rescan(self):
         self.last_scan = time.time()
         ip = await scan(self.my_ip)
-        print('TV: scan found', ip)
+        self.log('TV: scan found', ip)
         if ip and ip != self.cfg.get('ip'):
             self.cfg['ip'] = ip
             config.save(self.cfg)

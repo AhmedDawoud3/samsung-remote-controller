@@ -79,8 +79,13 @@ python esp32/deploy.py COM5      # or: just esp-flash COM5
 
 - The TV is found automatically. If not, enter its IP in the setup page.
 - Hold the **BOOT** button while plugging in (3 s) to forget the Wi-Fi and get the setup network back.
-- Power it from any USB charger. The TV's own USB port works too, but many TVs cut USB power in standby, which kills the remote exactly when you want to turn the TV on.
+- Power: the TV's USB port is fine if your TV's own remote or power button turns it on. Most TVs cut USB power in standby, so the board boots about 10 s after the TV comes on, and it can't turn the TV on. A USB charger keeps it always ready. Config writes are atomic, so a power cut never corrupts the saved Wi-Fi.
+- Blue LED: slow blink = joining Wi-Fi, fast blink = setup mode, steady = ready (goes dark after 1 min idle, wakes on the next key), quick flicker = key sent, 3 blinks = the TV did not answer.
 - A watchdog reboots it if it hangs or loses Wi-Fi for 5 minutes.
+
+## Debug panel
+
+Tap the small **?** at the bottom of the remote. It shows round-trip time from the phone, server-to-TV time, the TV link (IP, port, connects, last error), host health (uptime, memory, Wi-Fi signal and reset reason on the ESP32) and the last 20 events. It refreshes every 2 s while open. Same panel on both hosts (`GET /api/debug`).
 
 ## Typing into the TV
 Tap **Type**, enter text, press send. It uses the TV's text-input message, so it only works while a text field is focused on the TV (a search box, for example). This is experimental: support differs between Samsung models.

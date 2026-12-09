@@ -50,28 +50,63 @@ function textMessage(text) {
 /** Lazy, reconnecting key sender. `locate()` -> { ip } | null; `store` persists the TV ip and pairing token. */
 export function createTv({ locate, store }) {
   let ws = null;
+  const started = Date.now();
+  const events = [];
+  const stats = { sent: 0, failed: 0, connects: 0, lastMs: null, totalMs: 0, lastError: null };
+
+  function log(line) {
+    console.log(line);
+    events.push([Math.round((Date.now() - started) / 1000), line]);
+    if (events.length > 20) events.shift();
+  }
+
+  async function timed(message) {
+    const start = Date.now();
+    try {
+      (await connection()).send(message);
+    } catch (err) {
+      stats.failed += 1;
+      stats.lastError = err.message;
+      log(`TV: send failed: ${err.message}`);
+      throw err;
+    }
+    stats.lastMs = Date.now() - start;
+    stats.sent += 1;
+    stats.totalMs += stats.lastMs;
+  }
 
   async function connection() {
     if (ws?.readyState === WebSocket.OPEN) return ws;
     const found = await locate();
     if (!found) throw new Error('TV not found (is it on?)');
     const state = store.get();
+    log(`TV: connecting to ${found.ip}:8002`);
     const next = await open(found.ip, state.token, (token) => store.set({ token }));
     store.set({ ip: found.ip });
-    next.on('close', () => { if (ws === next) ws = null; });
+    next.on('close', () => {
+      if (ws === next) ws = null;
+      log('TV: closed the connection');
+    });
+    stats.connects += 1;
     ws = next;
     return ws;
   }
 
   return {
-    async sendKey(key) {
-      const socket = await connection();
-      socket.send(keyMessage(key));
-    },
-    async sendText(text) {
-      const socket = await connection();
-      socket.send(textMessage(text));
-    },
+    sendKey: (key) => timed(keyMessage(key)),
+    sendText: (text) => timed(textMessage(text)),
     isConnected: () => ws?.readyState === WebSocket.OPEN,
+    debug: () => ({
+      tv: {
+        ip: store.get().ip ?? null, port: 8002, connected: ws?.readyState === WebSocket.OPEN,
+        connects: stats.connects, sent: stats.sent, failed: stats.failed, last_ms: stats.lastMs,
+        avg_ms: stats.sent ? Math.round(stats.totalMs / stats.sent) : null, last_error: stats.lastError,
+      },
+      host: {
+        uptime_s: Math.round(process.uptime()), memory_mb: Math.round(process.memoryUsage().rss / 2 ** 20),
+        node: process.version, platform: process.platform,
+      },
+      log: events,
+    }),
   };
 }
